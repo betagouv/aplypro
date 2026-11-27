@@ -77,6 +77,104 @@ RSpec.describe WageSeeder do
       end
     end
 
+    context "when rates are corrected" do
+      let(:csv_data) do
+        wage_csv_table(
+          ["2512231321", "23C10022313", "23C1", "251", "1BMA2 ARMURERIE", "MENJ", "10", "200"],
+          ["2512231621", "23C10022316", "23C1", "251", "1BMA2 BIJOUTERIE", "MENJ", "10", "200"]
+        )
+      end
+
+      let(:corrected_csv_data) do
+        wage_csv_table(
+          ["2512231321", "23C10022313", "23C1", "251", "1BMA2 ARMURERIE", "MENJ", "15", "600"],
+          ["2512231621", "23C10022316", "23C1", "251", "1BMA2 BIJOUTERIE", "MENJ", "15", "600"]
+        )
+      end
+
+      before do
+        allow(CSV).to receive(:read).with(csv_path.first, headers: true).and_return(csv_data)
+      end
+
+      it "updates the existing wage instead of inserting a competing rate" do
+        described_class.seed(csv_path)
+        wage = Wage.find_by!(school_year:, mefstat4: "23C1", daily_rate: 10, yearly_cap: 200)
+
+        allow(CSV).to receive(:read).with(csv_path.first, headers: true).and_return(corrected_csv_data)
+
+        expect { described_class.seed(csv_path) }
+          .not_to change { Wage.where(school_year:, mefstat4: "23C1").count }
+
+        expect(wage.reload).to have_attributes(daily_rate: 15, yearly_cap: 600)
+        expect(wage.mef_codes).to contain_exactly("2512231321", "2512231621")
+      end
+    end
+
+    context "when existing wages already compete for the same MEF code" do
+      let!(:first_wage) do
+        create(
+          :wage,
+          school_year:,
+          mefstat4: "23C1",
+          ministry: :menj,
+          daily_rate: 10,
+          yearly_cap: 200,
+          mef_codes: ["2512231321"]
+        )
+      end
+      let!(:second_wage) do
+        create(
+          :wage,
+          school_year:,
+          mefstat4: "23C1",
+          ministry: :menj,
+          daily_rate: 15,
+          yearly_cap: 600,
+          mef_codes: ["2512231321"]
+        )
+      end
+      let(:csv_data) do
+        wage_csv_table(
+          ["2512231321", "23C10022313", "23C1", "251", "1BMA2 ARMURERIE", "MENJ", "15", "600"]
+        )
+      end
+
+      before do
+        allow(CSV).to receive(:read).with(csv_path.first, headers: true).and_return(csv_data)
+      end
+
+      it "fails explicitly without changing or deleting either wage" do
+        expect { described_class.seed(csv_path) }
+          .to raise_error(described_class::InvalidCsvError, /several existing wages.*overlap MEF codes for 23C1/)
+
+        expect(first_wage.reload).to have_attributes(daily_rate: 10, yearly_cap: 200)
+        expect(second_wage.reload).to have_attributes(daily_rate: 15, yearly_cap: 600)
+      end
+    end
+
+    context "when a MEFSTAT4 legitimately has several rate groups" do
+      let(:csv_data) do
+        wage_csv_table(
+          ["2512231321", "23C10022313", "23C1", "251", "1BMA2 ARMURERIE", "MENJ", "15", "600"],
+          ["2512231621", "23C10022316", "23C1", "251", "1BMA2 BIJOUTERIE", "MENJ", "20", "800"]
+        )
+      end
+
+      before do
+        allow(CSV).to receive(:read).with(csv_path.first, headers: true).and_return(csv_data)
+      end
+
+      it "preserves each group and assigns only its own MEF codes" do
+        described_class.seed(csv_path)
+
+        wages = Wage.where(school_year:, mefstat4: "23C1").index_by(&:daily_rate)
+
+        expect(wages.keys).to contain_exactly(15, 20)
+        expect(wages.fetch(15).mef_codes).to eq(["2512231321"])
+        expect(wages.fetch(20).mef_codes).to eq(["2512231621"])
+      end
+    end
+
     context "with malformed CSV data" do
       let(:headers) do
         ["MEF", "MEF_STAT_4", "BOP", "FORFAIT JOURNALIER", "PLAFOND MAX"]
