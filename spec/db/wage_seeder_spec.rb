@@ -103,7 +103,7 @@ RSpec.describe WageSeeder do
         allow(CSV).to receive(:read).with(csv_path.first, headers: true).and_return(corrected_csv_data)
 
         expect { described_class.seed(csv_path) }
-          .not_to change { Wage.where(school_year:, mefstat4: "23C1").count }
+          .not_to(change { Wage.where(school_year:, mefstat4: "23C1").count })
 
         expect(wage.reload).to have_attributes(daily_rate: 15, yearly_cap: 600)
         expect(wage.mef_codes).to contain_exactly("2512231321", "2512231621")
