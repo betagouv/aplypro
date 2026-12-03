@@ -31,6 +31,7 @@ describe Stats::Indicator::Ratio::AttributiveDecisions do
 
     context "with a non-menj mef" do
       include_context "when there is also data for a non MENJ academy"
+
       it { is_expected.to eq({ "Bordeaux" => 0.25, "Montpellier" => 0.5, "Paris" => 0.4 }) }
     end
   end
