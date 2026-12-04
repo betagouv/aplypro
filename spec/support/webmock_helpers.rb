@@ -12,8 +12,8 @@ module WebmockHelpers
                "Accept" => "*/*",
                "Accept-Encoding" => "gzip;q=1.0,deflate;q=0.6,identity;q=0.3",
                "Content-Type" => "application/x-www-form-urlencoded",
-               "X-omogen-api-key" => ENV.fetch("APLYPRO_OMOGEN_SYGNE_API_KEY_HEADER")
-             }
+               "X-omogen-api-key" => ENV.fetch("APLYPRO_OMOGEN_SYGNE_API_KEY_HEADER", nil)
+             }.compact_blank
            )
            .to_return(status: 200, body: payload, headers: { "Content-Type" => "application/json" })
   end

@@ -45,7 +45,8 @@ module StudentsApi
         def authenticated_client!
           client.access_token! do |request|
             # Additional layer of security
-            request.headers["X-omogen-api-key"] = ENV.fetch("APLYPRO_OMOGEN_SYGNE_API_KEY_HEADER")
+            api_key = ENV.fetch("APLYPRO_OMOGEN_SYGNE_API_KEY_HEADER", nil)
+            request.headers["X-omogen-api-key"] = api_key if api_key.present?
           end
         end
 
