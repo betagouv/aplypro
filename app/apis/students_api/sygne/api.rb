@@ -43,7 +43,11 @@ module StudentsApi
         end
 
         def authenticated_client!
-          client.access_token!
+          client.access_token! do |request|
+            # Additional layer of security
+            api_key = ENV.fetch("APLYPRO_OMOGEN_SYGNE_API_KEY_HEADER", nil)
+            request.headers["X-omogen-api-key"] = api_key if api_key.present?
+          end
         end
 
         def in_summer_hiatus_range?

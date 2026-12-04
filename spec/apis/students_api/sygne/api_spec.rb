@@ -53,6 +53,23 @@ describe StudentsApi::Sygne::Api do
     end
   end
 
+  context "when the API key environment variable is missing" do
+    before do
+      allow(ENV).to receive(:fetch).and_call_original
+      allow(ENV).to receive(:fetch).with("APLYPRO_OMOGEN_SYGNE_API_KEY_HEADER", nil).and_return(nil)
+      mock_sygne_token
+    end
+
+    it "fetches a token without the API key header" do
+      api.fetch_resource(:student, ine: "007")
+
+      expect(WebMock).to(
+        have_requested(:post, ENV.fetch("APLYPRO_SYGNE_TOKEN_URL"))
+          .with { |request| !request.headers.key?("X-Omogen-Api-Key") }
+      )
+    end
+  end
+
   describe "student schoolings" do
     before do
       mock_sygne_student_schoolings_endpoint("123", { "scolarites" => ["foobar"] }.to_json)

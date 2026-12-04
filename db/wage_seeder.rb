@@ -49,12 +49,32 @@ class WageSeeder
       }
     end
 
-    Wage.upsert_all(
-      wages,
-      unique_by: %i[mefstat4 ministry daily_rate yearly_cap school_year_id]
-    )
+    wages.each { |wage| upsert_wage(wage) }
 
     @@logger.info "[seeds] upserted wages for school year #{school_year.start_year}-#{school_year.start_year + 1}"
+  end
+
+  def self.upsert_wage(attributes)
+    overlapping_wages = Wage.where(
+      school_year_id: attributes[:school_year_id],
+      mefstat4: attributes[:mefstat4],
+      ministry: attributes[:ministry]
+    ).select do |wage|
+      (Array(wage.mef_codes) & attributes[:mef_codes]).any?
+    end
+
+    if overlapping_wages.many?
+      ids = overlapping_wages.map(&:id).join(", ")
+      raise InvalidCsvError,
+            "several existing wages (#{ids}) overlap MEF codes for #{attributes[:mefstat4]}"
+    end
+
+    return overlapping_wages.first.update!(attributes) if overlapping_wages.one?
+
+    Wage.upsert_all(
+      [attributes],
+      unique_by: %i[mefstat4 ministry daily_rate yearly_cap school_year_id]
+    )
   end
 
   def self.validate_data!(data, file_path)
