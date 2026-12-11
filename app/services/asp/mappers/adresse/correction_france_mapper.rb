@@ -30,8 +30,13 @@ module ASP
         end
 
         def cpltdistribution
-          unsupported_voie_address ||
-            [fallback_voie_bis, rnvp_data["ligne3"].presence].compact.join(" ").presence
+          complement = unsupported_voie_address ||
+                       [fallback_voie_bis, rnvp_data["ligne3"].presence].compact.join(" ").presence
+
+          AddressAbbreviator.abbreviate_address_line(
+            complement,
+            max_length: Entities::Adresse::CorrectionFrance::ADRESSE_ATTR_MAX_LENGTH
+          )
         end
 
         def codepostalcedex

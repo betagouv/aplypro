@@ -46,6 +46,18 @@ describe ASP::Entities::Adresse::CorrectionFrance, type: :model do
     it { is_expected.to validate_length_of(:cpltdistribution).is_at_most(38) }
     it { is_expected.to validate_length_of(:codeextensionvoie).is_at_most(1) }
     it { is_expected.to validate_length_of(:codetypevoie).is_at_most(4) }
+
+    context "when an overlong complement cannot be abbreviated" do
+      let(:rnvp_data) { super().merge("ligne3" => "A" * 39) }
+
+      it "keeps the full complement and rejects the address" do
+        address = described_class.from_payment_request(request)
+
+        expect(address.cpltdistribution).to eq("A" * 39)
+        expect(address).not_to be_valid
+        expect(address.errors.of_kind?(:cpltdistribution, :too_long)).to be true
+      end
+    end
   end
 
   it_behaves_like "an XML-fragment producer" do
@@ -71,6 +83,14 @@ describe ASP::Entities::Adresse::CorrectionFrance, type: :model do
         expect(document.at("codeextensionvoie").text).to eq "B"
         expect(document.at("codetypevoie").text).to eq "RUE"
         expect(document.at("cpltdistribution").text).to eq "Apt 12"
+      end
+    end
+
+    context "when the complement needs abbreviating" do
+      let(:rnvp_data) { super().merge("ligne3" => "APPARTEMENT 123 BATIMENT DU GENERAL LECLERC") }
+
+      it "writes the abbreviated complement in the XML" do
+        expect(document.at("cpltdistribution").text).to eq "APP 123 BAT DU GAL LECLERC"
       end
     end
 

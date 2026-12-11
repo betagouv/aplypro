@@ -39,6 +39,51 @@ Entre autres :
 - `make lint` : lance Rubocop.;
 - `make debug` : connecter le debugger
 
+## Machines à états
+
+### PFMP
+
+Transitions définies dans [`PfmpStateMachine`](app/models/pfmp_state_machine.rb).
+
+```mermaid
+stateDiagram-v2
+    [*] --> pending
+    pending --> completed
+    completed --> validated
+    completed --> pending
+    validated --> rectified
+    rectified --> rectified
+```
+
+Le passage à `completed` nécessite un nombre de jours renseigné, et celui à
+`validated` une validation sans erreur. Chaque passage à `rectified` nécessite
+que la dernière demande de paiement soit payée. Les passages à `validated` et
+`rectified` créent une nouvelle demande de paiement.
+
+### Demandes de paiement ASP
+
+Transitions définies dans [`ASP::PaymentRequestStateMachine`](app/models/asp/payment_request_state_machine.rb).
+
+```mermaid
+stateDiagram-v2
+    [*] --> pending
+    pending --> pending
+    pending --> ready
+    pending --> incomplete
+    incomplete --> incomplete
+    incomplete --> ready
+    incomplete --> pending
+    ready --> sent
+    sent --> rejected
+    sent --> integrated
+    integrated --> paid
+    integrated --> unpaid
+```
+
+Le passage à `ready` nécessite une demande payable et une validation sans erreur.
+Le passage à `incomplete` nécessite la présence d'erreurs, et celui à `sent`
+une requête ASP associée.
+
 # Déploiement
 
 1. Créer une [nouvelle release](https://github.com/betagouv/aplypro/releases)

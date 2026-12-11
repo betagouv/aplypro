@@ -100,6 +100,14 @@ describe ASP::Mappers::Adresse::CorrectionFranceMapper do
   describe "#cpltdistribution" do
     it { expect(mapper.cpltdistribution).to eq "Apt 12" }
 
+    context "when ligne3 exceeds the ASP length limit" do
+      let(:rnvp_data) { super().merge("ligne3" => "APPARTEMENT 123 BATIMENT DU GENERAL LECLERC") }
+
+      it "abbreviates the complement" do
+        expect(mapper.cpltdistribution).to eq "APP 123 BAT DU GAL LECLERC"
+      end
+    end
+
     context "when ligne3 is blank" do
       let(:rnvp_data) { super().merge("ligne3" => "") }
 
@@ -110,6 +118,14 @@ describe ASP::Mappers::Adresse::CorrectionFranceMapper do
       let(:rnvp_data) { super().merge("voieBis" => "E") }
 
       it { expect(mapper.cpltdistribution).to eq "E Apt 12" }
+
+      context "when the complement exceeds the ASP length limit" do
+        let(:rnvp_data) { super().merge("ligne3" => "APPARTEMENT 123 BATIMENT DU GENERAL LECLERC") }
+
+        it "preserves the extension when abbreviating the complement" do
+          expect(mapper.cpltdistribution).to eq "E APP 123 BAT DU GAL LECLERC"
+        end
+      end
     end
 
     context "when voieType cannot be abbreviated within 4 characters" do
@@ -119,6 +135,14 @@ describe ASP::Mappers::Adresse::CorrectionFranceMapper do
 
       it "uses the full address line and drops ligne3 to stay within the 38-char limit" do
         expect(mapper.cpltdistribution).to eq "15 BOUCLE DES PRES DE SAINT PIERRE"
+      end
+
+      context "when the full address exceeds the ASP length limit" do
+        let(:rnvp_data) { super().merge("voieDen" => "DU COMMANDANT CHARLES DE GAULLE") }
+
+        it "abbreviates the full address line" do
+          expect(mapper.cpltdistribution).to eq "15 BOUCLE DU CDT CHARLES DE GAULLE"
+        end
       end
     end
 
