@@ -5,8 +5,6 @@ require "uri"
 module StudentsApi
   module Fregata
     class Api < StudentsApi::Base
-      SECRET = ENV.fetch("APLYPRO_FREGATA_SECRET")
-      KEY = ENV.fetch("APLYPRO_FREGATA_KEY_ID")
       AUTHORIZATION_KEY = ENV.fetch("APLYPRO_FREGATA_AUTHORIZATION_KEY")
 
       # MASA has a special encoding of the year, which happens to be the
