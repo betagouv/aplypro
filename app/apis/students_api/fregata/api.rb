@@ -7,6 +7,7 @@ module StudentsApi
     class Api < StudentsApi::Base
       SECRET = ENV.fetch("APLYPRO_FREGATA_SECRET")
       KEY = ENV.fetch("APLYPRO_FREGATA_KEY_ID")
+      AUTHORIZATION_KEY = ENV.fetch("APLYPRO_FREGATA_AUTHORIZATION_KEY")
 
       # MASA has a special encoding of the year, which happens to be the
       # current year minus 1995. 2022-2023 was year 26, which means the
@@ -19,7 +20,7 @@ module StudentsApi
         def get(endpoint)
           @now = DateTime.now.httpdate
 
-          headers = { "Authorization" => signature_header, "Date" => @now }
+          headers = { "Authorization" => AUTHORIZATION_KEY }
 
           client.get(endpoint, nil, headers).body
         end
@@ -75,26 +76,6 @@ module StudentsApi
             f.response :json
             f.response :raise_error
           end
-        end
-
-        def signature
-          str = "date: #{@now}"
-
-          encoded = OpenSSL::HMAC.digest("SHA1", SECRET, str)
-
-          CGI.escape(Base64.strict_encode64(encoded))
-        end
-
-        def signature_header
-          params = {
-            keyId: KEY,
-            algorithm: "hmac-sha1",
-            signature: signature
-          }
-
-          sig = params.map { |k, v| [k, v].join("=") }.join(",")
-
-          "Signature #{sig}"
         end
 
         def fregata_year(start_year)
