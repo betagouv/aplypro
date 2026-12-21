@@ -1,13 +1,3 @@
-GIT
-  remote: https://github.com/alhajrahmoun/zipline.git
-  revision: 3fcbe12b01e6399a0a4db5292addecdb267cfa03
-  branch: support-rails-8.0
-  specs:
-    zipline (2.0.0)
-      actionpack (>= 6.0, < 8.1)
-      content_disposition (~> 1.0)
-      zip_kit (~> 6, >= 6.2.0, < 7)
-
 GEM
   remote: https://rubygems.org/
   specs:
@@ -701,6 +691,10 @@ GEM
       nokogiri (~> 1.8)
     zeitwerk (2.8.3)
     zip_kit (6.4.3)
+    zipline (2.2.0)
+      actionpack (>= 6.0, < 8.2)
+      content_disposition (~> 1.0)
+      zip_kit (~> 6, >= 6.2.0, < 7)
 
 PLATFORMS
   aarch64-linux
@@ -781,7 +775,7 @@ DEPENDENCIES
   web-console
   webmock
   whenever
-  zipline!
+  zipline (~> 2.2)
 
 RUBY VERSION
    ruby 4.0.10p0
